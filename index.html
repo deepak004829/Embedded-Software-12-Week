@@ -1458,7 +1458,7 @@ function addToHome(){if(isStandalone()){toast('Already added to your home screen
  alert(installHelp()+'\n\nThe page needs to be opened from a web address (https) for this to work.')}
 
 // ---------- Shared UI ----------
-const TABS=[['home','Home'],['sprint','Sprint'],['study','Study'],['q','Questions'],['proj','Projects'],['dsa','DSA'],['road','Roadmap'],['jobs','Jobs'],['bt','Big Tech'],['google','Google'],['guide','Guide'],['set','Settings']];
+const TABS=[['home','Home'],['sprint','Sprint'],['astrome','Astrome'],['study','Study'],['q','Questions'],['proj','Projects'],['dsa','DSA'],['road','Roadmap'],['jobs','Jobs'],['bt','Big Tech'],['google','Google'],['guide','Guide'],['set','Settings']];
 function head(){const o=overall();
  return `<header class="top"><div class="brand"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="4" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M12 16l3 3 6-7" fill="none" stroke="var(--cu)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1>Interview Guide</h1><span class="mu">Google SDE first, then CS depth, then embedded. About 2 hours a day.</span></div></div>
  <div class="cprog"><div class="row"><b>Course progress</b><span class="grow"></span><b class="cpct">${o.pc}%</b></div><div class="bar big" role="progressbar" aria-valuenow="${o.pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${o.pc}%"></i></div><div class="mu sm">Day ${S.day} of ${N}. ${o.dd} days complete, ${o.solved} problems solved, ${o.rev} questions reviewed.</div><div class="quote">Two calm hours a day beat a stressful week. Show up, do the core, rest. Nothing here is a deadline.</div></div></header>${clockCard()}
@@ -1823,6 +1823,20 @@ function topicCard(){const m={};PL.forEach(p=>{const c=m[p.c]=m[p.c]||{t:0,d:0};
 document.addEventListener('input',ev=>{const j=ev.target.dataset&&ev.target.dataset.j;if(j){const[i,k]=j.split(':');if(S.jobs&&S.jobs[i]){S.jobs[i][k]=ev.target.value;save()}}});
 document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset||{};if(d.g){S[d.g]=t.value;R()}else if(d.j)R()});
 
+// ---------- Astrome C++ online assessment bootcamp ----------
+const AST=[
+{d:1,title:'Arrays, strings and C++ fundamentals',pct:'25% + 15%',topics:['Second-largest distinct element (one pass, O(1) space)','Reverse array and string','Move zeroes','Remove duplicates from sorted array','Missing number','Maximum subarray (Kadane)','Palindrome and anagram','First non-repeating character','Pointers/references, const, stack vs heap','vector, map vs unordered_map, complexity'],problems:['Second Largest Distinct Element','Reverse Array','Move Zeroes','Remove Duplicates from Sorted Array','Missing Number','Maximum Subarray','Valid Palindrome','Valid Anagram','First Unique Character']},
+{d:2,title:'Hashing and two pointers',pct:'20%',topics:['Two Sum','Contains Duplicate','Frequency counting','First unique character','Top K Frequent Elements','Two Sum II (sorted)','Remove duplicates with two pointers','Merge sorted arrays','Palindrome / reverse vowels'],problems:['Two Sum','Contains Duplicate','Top K Frequent Elements','Two Sum II','Merge Sorted Array','Valid Palindrome','Reverse Vowels of a String']},
+{d:3,title:'Search, sorting and sliding window',pct:'15% + 15%',topics:['Binary Search','First and last occurrence','Search in rotated sorted array','Sort 0/1/2','Sorting with comparator','Maximum sum subarray of size K','Longest substring without repeating characters','Sliding-window basics'],problems:['Binary Search','Find First and Last Position','Search in Rotated Sorted Array','Sort Colors','Maximum Sum Subarray of Size K','Longest Substring Without Repeating Characters']},
+{d:4,title:'Stack, queue, linked list and bit manipulation',pct:'10% + 5%',topics:['Valid Parentheses','Stack and queue implementation basics','Next Greater Element','Reverse linked list','Middle of linked list','Cycle detection','Set/clear/toggle/check bit','Popcount, power of two, XOR single number'],problems:['Valid Parentheses','Next Greater Element','Reverse Linked List','Middle of Linked List','Linked List Cycle','Single Number','Number of 1 Bits','Power of Two']},
+{d:5,title:'Mock assessment and repair',pct:'100% practice',topics:['90–120 minute timed mock: 2 Easy + 2 Medium','No ChatGPT, web, notes or autocomplete beyond normal IDE','After mock: classify every error (logic, edge case, complexity, syntax)','Redo failed problems from blank editor','Review C++ output/fundamentals and bit operations'],problems:['Timed mock set','Review and redo failed problems']}
+];
+function vAstrome(){const c=S.astc||{};let total=0,done=0;AST.forEach(d=>{d.topics.forEach((_,i)=>{total++;if(c[d.d+':t:'+i])done++});d.problems.forEach((_,i)=>{total++;if(c[d.d+':p:'+i])done++})});const pc=Math.round(done/total*100);
+let h=`<div class="hero"><span class="pill">Astrome online assessment</span><h2>5-day C++ coding bootcamp</h2><p class="mu" style="margin:4px 0 0">Prioritize algorithmic coding and C++ fundamentals. Embedded/Linux/protocol prep is low priority for this assessment.</p><div class="dayn">Assessment deadline: Nov 27, 2026 · 10:37 AM IST</div><div class="bar big"><i style="width:${pc}%"></i></div><div class="mu sm">${pc}% complete · ${done}/${total} checklist items</div></div>
+<div class="card"><h3>Study allocation</h3><div class="tw"><table><tr><th>Area</th><th>Weight</th></tr>${[['Arrays and strings','25%'],['Hashing and STL','20%'],['Search and sorting','15%'],['Coding patterns','15%'],['C++ fundamentals and output','15%'],['Bit manipulation','5%'],['Embedded/Linux','5%']].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table></div><p class="mu sm">Do not waste this sprint studying ARINC, RTOS, or deep Linux unless the assessment explicitly says it tests them. Coding speed and correctness are the bottleneck.</p></div>`;
+AST.forEach(d=>{h+=`<div class="card"><div class="row"><span class="pill">Day ${d.d}</span><span class="grow"></span><span class="mu sm">Focus ${d.pct}</span></div><h3>${e(d.title)}</h3><h4>Topics</h4>${d.topics.map((x,i)=>`<label class="chk"><input type="checkbox" data-a="astc" data-i="${d.d}:t:${i}"${c[d.d+':t:'+i]?' checked':''}><span>${e(x)}</span></label>`).join('')}<h4 style="margin-top:12px">Problem checklist</h4>${d.problems.map((x,i)=>`<label class="chk"><input type="checkbox" data-a="astc" data-i="${d.d}:p:${i}"${c[d.d+':p:'+i]?' checked':''}><span>${e(x)}</span></label>`).join('')}</div>`});
+h+=`<div class="card"><h3>Rules for this bootcamp</h3><ol><li>One problem at a time; write code yourself before asking for review.</li><li>Explain your approach and complexity before coding.</li><li>No sorting/map/set when the problem explicitly requires O(n) and O(1) space.</li><li>After a failed problem, use hints progressively—not a solution dump.</li><li>Day 5 is timed and closed-book.</li></ol></div>`;return h}
+
 // ---------- Interview Sprint (removable page) ----------
 const SPIV0='2026-11-18';
 const SP=[
@@ -1859,7 +1873,7 @@ function vSprint(){
  return h}
 const spRestore=()=>S.spDel?`<div class="card"><h3>Interview Sprint</h3><p class="mu sm">The 5-day sprint page is hidden.</p><button class="pri" data-a="sprestore">Restore Interview Sprint</button></div>`:'';
 
-const VW={home:vHome,sprint:vSprint,google:vGoogle,jobs:vJobs,bt:vBt,study:vStudy,q:vQ,proj:vProj,dsa:vDsa,road:vRoad,guide:vGuide,set:vSet};
+const VW={home:vHome,sprint:vSprint,astrome:vAstrome,google:vGoogle,jobs:vJobs,bt:vBt,study:vStudy,q:vQ,proj:vProj,dsa:vDsa,road:vRoad,guide:vGuide,set:vSet};
 VW.dsa=(f=>()=>topicCard()+f())(VW.dsa);
 VW.set=(f=>()=>f()+spRestore())(VW.set);
 Object.keys(VW).forEach(k=>{const f=VW[k];VW[k]=()=>statusBar()+f()});
@@ -1880,6 +1894,7 @@ document.addEventListener('change',ev=>{const t=ev.target,a=t.dataset.a,i=t.data
  else if(a=='bt'){S.bt=S.bt||{};S.bt[i]=t.checked}
  else if(a=='pdone'){pw(i).st=t.checked?'done':'';if(t.checked&&!pw(i).dt){pw(i).dt=todayKey();pw(i).rv=0}}
  else if(a=='spc'){S.spc=S.spc||{};if(t.checked)S.spc[i]=1;else delete S.spc[i]}
+ else if(a=='astc'){S.astc=S.astc||{};if(t.checked)S.astc[i]=1;else delete S.astc[i]}
  else if(a=='spsc'){S.spn=S.spn||{};S.spn['sc'+i]=t.value}
  else if(a=='ws'){const[w,j]=i.split(':'),o=S.w[w]||(S.w[w]={});o.s=o.s||[];o.s[j]=t.checked}
  else return;
@@ -1897,7 +1912,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='jadd'){const c=$('#jco').value.trim();if(!c){alert('Enter a company name');return}S.jobs=S.jobs||[];S.jobs.unshift({co:c,role:$('#jrole').value.trim(),stage:'Applied',ref:'No',dt:todayKey()})}
  else if(a=='jdel'){if(confirm('Remove this application?'))S.jobs.splice(+i,1);else return}
  else if(a=='sol'){SOL.has(i)?SOL.delete(i):SOL.add(i)}
- else if(a=='solsave'){pw(i).at=Date.now();mark();SOL.delete(i);R();toast('Solution saved');return}
+ else if(a=='solsave'){const x=pw(i);x.at=Date.now();let msg='Solution saved';if(x.st!='done'&&(x.code||x.note)){x.st='done';if(!x.dt){x.dt=todayKey();x.rv=0}msg='Solution saved. Marked as solved'}mark();SOL.delete(i);R();toast(msg);return}
  else if(a=='copycode'){const c=ps(i).code||'';(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>{t.textContent='Copied';setTimeout(()=>{t.textContent='Copy'},1200)},()=>{const x=document.querySelector('.codebox[data-s="p:'+i+':code"]');if(x){x.select();document.execCommand('copy')}});return}
  else if(a=='expsol'){S.lastBackup=todayKey();save();exportSolutions();return}
  else if(a=='pskip'){const x=pw(i);x.st=x.st=='skip'?'':'skip'}
