@@ -1538,7 +1538,7 @@ function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.done&&
  for(const old of['iq2v1','iq90v1']){try{const o=JSON.parse(localStorage.getItem(old));if(o&&o.p){const z=seed();['p','q','jobs','iv','start','act','bt','lastBackup','spc','spn','spiv','spstart','spDel','astc'].forEach(k=>{if(o[k]!==undefined)z[k]=o[k]});if(o.w&&o.w.notes)z.w.notes=o.w.notes;return z}}catch(_){}}
  return seed()}
 let S=load(),F={},OPEN=new Set(),OPENQ=new Set(),TOP=false;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
+const save=()=>{try{const c=JSON.stringify(Object.assign({},S,{ts:0}));if(c!==window.__c){window.__c=c;if(!window.__adopt)S.ts=Date.now();window.__sync&&window.__sync()}localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
 const g=n=>S.done[n]||{},dn=n=>S.done[n]||(S.done[n]={});
 const ps=id=>S.p[id]||{},pw=id=>S.p[id]||(S.p[id]={});
 const qs=id=>S.q[id]||{},qw=id=>S.q[id]||(S.q[id]={});
@@ -1598,7 +1598,7 @@ function addToHome(){if(isStandalone()){toast('Already added to your home screen
  alert(installHelp()+'\n\nThe page needs to be opened from a web address (https) for this to work.')}
 
 // ---------- Shared UI ----------
-const TABS=[['study','Today'],['road','90-Day Plan'],['proj','Project'],['dsa','DSA'],['q','Interview'],['jobs','Jobs'],['set','Settings']];
+const TABS=[['study','Today'],['road','90-Day Plan'],['proj','Project'],['dsa','DSA'],['q','Interview'],['jobs','Jobs'],['career','Career'],['set','Settings']];
 function head(){const o=overall();
  return `<header class="top"><div class="brand"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="4" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M12 16l3 3 6-7" fill="none" stroke="var(--cu)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1>Interview Guide</h1><span class="mu">Embedded, firmware and C++ roles first. DSA is a separate 1 to 2 problems a day. About 2 hours a day.</span></div></div>
  <div class="cprog"><div class="row"><b>Course progress</b><span class="grow"></span><b class="cpct">${o.pc}%</b></div><div class="bar big" role="progressbar" aria-valuenow="${o.pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${o.pc}%"></i></div><div class="mu sm">Day ${S.day} of ${N}. ${o.dd} days complete, ${o.solved} problems solved, ${o.rev} questions reviewed.</div><div class="quote">Two calm hours a day beat a stressful week. Show up, do the core, rest. Nothing here is a deadline.</div></div></header>${clockCard()}
@@ -2116,5 +2116,50 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(
  else if(a=='sprestore'){delete S.spDel;S.v='sprint';TOP=true}
  else if(a=='rst'){if(confirm('Reset all progress and notes? This cannot be undone.')){S=seed()}else return}
  R()});
+// ---------- Career graph ----------
+const AREAS=[['C & C++ fundamentals',[[1,15],[29,30]],['C','C++']],['DSA & problem solving',[[16,28]],null],['OS, Linux & concurrency',[[31,45]],['OS','Linux','Concurrency','Networking']],['Embedded & RTOS',[[46,75]],['Embedded','Embedded Linux','Embedded Design']],['Project & design',[[76,83]],['LLD']],['Interview & job readiness',[[84,90]],['Behavioural','System Design','Database']]];
+function careerData(){return AREAS.map(([nm,rg,qc])=>{const days=[];rg.forEach(([a,b])=>{for(let n=a;n<=b;n++)days.push(n)});
+ const dp=days.reduce((t,n)=>t+dprog(n).p,0)/days.length,hrs=days.reduce((t,n)=>t+BUD(n).h*(1-dprog(n).p),0);
+ let it=null,rev=0,tot=0,got=0;
+ if(qc){const Q=QB.filter(x=>qc.includes(x.c));tot=Q.length;got=Q.filter(x=>qs(x.id).st=='known').length;rev=Q.filter(x=>qs(x.id).st=='review').length;if(tot)it=got/tot}
+ else{tot=PL.length;got=PL.filter(p=>ps(p.id).st=='done').length;rev=PL.filter(p=>ps(p.id).st=='skip').length;it=got/tot}
+ const score=it==null?dp:.6*dp+.4*it;return{nm,dp,it,tot,got,rev,hrs,score,days:days.length}})}
+const lvl=x=>x<=0?['Not started','var(--mu)']:x<.35?['Weak','var(--bd)']:x<.7?['Building','var(--wn)']:['Strong','var(--ok)'];
+const bar=(p,c)=>`<div class="bar"><i style="width:${Math.round(p*100)}%;background:${c}"></i></div>`;
+function radar(D){const cx=180,cy=150,R=100,n=D.length,pt=(i,r)=>{const a=i*2*Math.PI/n-Math.PI/2;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
+ const ring=f=>D.map((_,i)=>pt(i,R*f).join(',')).join(' ');
+ const poly=D.map((d,i)=>pt(i,R*Math.max(.02,d.score)).join(',')).join(' ');
+ const lab=D.map((d,i)=>{const[x,y]=pt(i,R+16),c=Math.cos(i*2*Math.PI/n-Math.PI/2);return`<text x="${x}" y="${y+4}" text-anchor="${Math.abs(c)<.2?'middle':c>0?'start':'end'}" font-size="11" fill="var(--mu)">${e(d.nm.split(' ')[0]+' '+(d.nm.split(' ')[1]||''))}</text>`}).join('');
+ return`<svg viewBox="0 0 360 300" role="img" aria-label="Skill radar" style="width:100%;max-width:420px;display:block;margin:auto">${[.25,.5,.75,1].map(f=>`<polygon points="${ring(f)}" fill="none" stroke="var(--ln)"/>`).join('')}${D.map((_,i)=>`<line x1="${cx}" y1="${cy}" x2="${pt(i,R)[0]}" y2="${pt(i,R)[1]}" stroke="var(--ln)"/>`).join('')}<polygon points="${poly}" fill="rgba(127,200,189,.28)" stroke="var(--cu)" stroke-width="2"/>${lab}</svg>`}
+function vCareer(){const D=careerData(),ov=D.reduce((t,d)=>t+d.score,0)/D.length,gap=D.reduce((t,d)=>t+(1-d.score),0)||1,wk=[...D].sort((a,b)=>a.score-b.score);
+ const left=D.reduce((t,d)=>t+d.hrs,0),dpd=(S.iv&&new Date(S.iv+'T00:00:00')>new Date())?Math.max(1,Math.ceil((new Date(S.iv+'T00:00:00')-new Date())/864e5)):0;
+ const hero=`<div class="card"><div class="row"><h3 class="grow">Career readiness</h3><b class="cpct">${Math.round(ov*100)}%</b></div>${bar(ov,'var(--cu)')}<p class="mu sm">Weakest area right now: <b style="color:var(--bd)">${e(wk[0].nm)}</b>. About ${Math.round(left)} study hours of plan remain${dpd?`; with ${dpd} days to your interview that is roughly ${(left/dpd).toFixed(1)} h/day`:''}.</p>${radar(D)}</div>`;
+ const rows=wk.map(d=>{const[l,c]=lvl(d.score),share=Math.round((1-d.score)/gap*100);return`<div class="card"><div class="row"><b class="grow">${e(d.nm)}</b><span class="tag" style="color:${c}">${l}</span><b>${Math.round(d.score*100)}%</b></div>${bar(d.score,c)}<div class="mu sm">Plan days ${Math.round(d.dp*100)}% done${d.it!=null?` · items ${d.got}/${d.tot}`:''}${d.rev?` · <span style="color:var(--wn)">${d.rev} flagged for review</span>`:''}</div><div class="sm" style="margin-top:6px">Focus: give <b>${share}%</b> of your next study time here (~${d.hrs.toFixed(1)} h of plan left).</div></div>`}).join('');
+ const cats={};PL.forEach(p=>{const c=cats[p.c]||(cats[p.c]={t:0,d:0,h:0});c.t++;if(ps(p.id).st=='done')c.d++;else if(p.d=='Hard')c.h++});
+ const dsa=Object.entries(cats).sort((a,b)=>a[1].d/a[1].t-b[1].d/b[1].t).map(([k,c])=>{const f=c.d/c.t,[l,col]=lvl(f);return`<tr><td>${e(k)}</td><td style="min-width:110px">${bar(f,col)}</td><td>${c.d}/${c.t}</td><td style="color:${col}">${l}</td></tr>`}).join('');
+ const qcs={};QB.forEach(q=>{const c=qcs[q.c]||(qcs[q.c]={t:0,k:0,r:0});c.t++;const s=qs(q.id).st;if(s=='known')c.k++;if(s=='review')c.r++});
+ const qt=Object.entries(qcs).sort((a,b)=>a[1].k/a[1].t-b[1].k/b[1].t).map(([k,c])=>{const f=c.k/c.t,[l,col]=lvl(f);return`<tr><td>${e(k)}</td><td style="min-width:110px">${bar(f,col)}</td><td>${c.k}/${c.t}${c.r?` <span style="color:var(--wn)">(${c.r} review)</span>`:''}</td><td style="color:${col}">${l}</td></tr>`}).join('');
+ return`<h2>Career graph</h2><p class="mu sm">Built from your own progress: plan days completed, DSA problems solved and interview questions marked known. Weakest areas come first.</p>${hero}<h3 style="margin:14px 0 8px">Where to focus, weakest first</h3>${rows}<div class="card"><h3>DSA patterns</h3><div class="tw"><table><tbody>${dsa}</tbody></table></div></div><div class="card"><h3>Interview question topics</h3><div class="tw"><table><tbody>${qt}</tbody></table></div></div>`}
+VW.career=vCareer;
+
+// ---------- Per-account sync (private to each signed-in Claude account, any device) ----------
+(function(){window.__c=JSON.stringify(Object.assign({},S,{ts:0}));
+ const chip=document.createElement('div');chip.style.cssText='position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;background:var(--sf2);border:1px solid var(--ln);color:var(--mu);font-size:12px;padding:5px 12px;border-radius:99px;max-width:80vw';document.body.appendChild(chip);
+ const say=(t,c)=>{chip.textContent=t;chip.style.color=c||'var(--mu)'};say('Local only · connecting…');
+ let doc=null,ready=false,tm=null,lastTs=0,who='';
+ const apply=r=>{try{const x=JSON.parse(r.state);if(!x||!x.done||!x.p)return;window.__adopt=1;S=Object.assign(seed(),x);S.ts=r.ts;lastTs=r.ts;R()}catch(_){}finally{window.__adopt=0}};
+ const push=async()=>{if(!doc||(S.ts||0)<=lastTs)return;const t=S.ts;try{await doc.set({state:JSON.stringify(S),ts:t});lastTs=t;say('Synced · '+who,'var(--ok)')}catch(_){say('Sync failed · will retry on next change','var(--bd)')}};
+ window.__sync=()=>{if(!ready)return;clearTimeout(tm);tm=setTimeout(push,1200)};
+ (async()=>{try{if(!window.claude||!claude.use)throw 0;
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)throw 0;
+  const me=await user.me();if(!me||!me.id)throw 0;who=me.name||'your account';
+  doc=db.collection('data/users/'+me.id).doc('progress');
+  const snap=await doc.get(),r=snap.exists?snap.data():null;
+  if(r&&r.ts>(S.ts||0))apply(r);else{lastTs=0}
+  ready=true;await push();say('Synced · '+who,'var(--ok)');
+  doc.onSnapshot(sn=>{if(!sn.exists||sn.metadata.hasPendingWrites)return;const r=sn.data();if(r.ts>(S.ts||0)&&r.ts>lastTs){const a=document.activeElement;if(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName))return;apply(r);say('Updated from another device · '+who,'var(--ok)')}});
+ }catch(_){say('Local only · open from your Claude account to sync devices')}})();
+})();
+
 R();
 </script></body></html>
